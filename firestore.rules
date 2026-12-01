@@ -1,0 +1,11 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Só os dois e-mails abaixo podem ler e gravar as finanças.
+    // Troque pelos e-mails que vocês cadastraram em Authentication > Users.
+    match /casas/av/itens/{id} {
+      allow read, write: if request.auth != null
+        && request.auth.token.email in ['SEU-EMAIL@exemplo.com', 'EMAIL-DA-AMANDA@exemplo.com'];
+    }
+  }
+}

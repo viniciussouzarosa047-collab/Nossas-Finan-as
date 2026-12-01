@@ -1,0 +1,50 @@
+AMANDA & VINÍCIUS — NOSSAS FINANÇAS
+Como colocar o app no ar com login próprio (e-mail e senha)
+Tempo: uns 15 minutos, uma vez só. Tudo gratuito.
+
+1) CRIAR O PROJETO NO FIREBASE
+   - Acesse console.firebase.google.com e entre com uma conta Google.
+   - "Criar um projeto" → nome: nossas-financas → pode desativar o Google Analytics → Criar.
+
+2) LIGAR O LOGIN POR E-MAIL E SENHA
+   - Menu "Authentication" → "Vamos começar" → "E-mail/senha" → Ativar → Salvar.
+   - Aba "Users" → "Adicionar usuário": seu e-mail e uma senha.
+   - Repita para o e-mail e a senha da Amanda.
+
+3) CRIAR O BANCO DE DADOS
+   - Menu "Firestore Database" → "Criar banco de dados".
+   - Local: southamerica-east1 (São Paulo) → "Iniciar no modo de produção" → Criar.
+   - Aba "Regras": apague tudo, cole o conteúdo do arquivo firestore.rules,
+     troque os dois e-mails pelos de vocês → Publicar.
+
+4) PEGAR A CONFIGURAÇÃO DO APP
+   - Engrenagem → "Configurações do projeto" → em "Seus apps", clique no ícone </> (Web).
+   - Apelido: Nossas Finanças → Registrar app (não precisa marcar Hosting).
+   - Copie o bloco "const firebaseConfig = { ... }".
+   - Opção A: mande esse bloco para o Claude, que devolve o index.html já configurado.
+   - Opção B: abra o index.html, procure "window.FIREBASE_CONFIG = null;" e troque
+     o null pelo objeto { apiKey: "...", ... }.
+   - Opção C: não mexa em nada; na primeira vez que abrir o app, ele pede para colar
+     o bloco (precisa fazer isso em cada aparelho).
+   Esse bloco não é senha: ele só diz onde fica o banco. Quem protege os dados são
+   o login e as regras do passo 3.
+
+5) PUBLICAR O APP (ter um endereço na internet)
+   - No computador, acesse app.netlify.com/drop (crie conta grátis se pedir).
+   - Arraste a PASTA descompactada (com index.html, ícones, manifest e sw.js).
+   - Você recebe um endereço tipo https://nome-aleatorio.netlify.app
+     (dá para renomear em Site configuration → Change site name, ex.: nossas-financas-av).
+   - Volte ao Firebase → Authentication → Settings → "Domínios autorizados" →
+     adicione esse endereço (sem https://).
+
+6) INSTALAR NO IPHONE (você e a Amanda)
+   - Abra o endereço no Safari → Compartilhar → "Adicionar à Tela de Início".
+   - O ícone AV aparece na tela e o app abre em tela cheia.
+   - Entre com o e-mail e a senha de cada um. Os dados são os mesmos para os dois
+     e atualizam em tempo real.
+
+DICAS
+   - Esqueceu a senha: toque em "Esqueci minha senha" na tela de login.
+   - Backup: Menu → Usuários e dados → Baixar backup (faça uma vez por mês).
+   - Funciona sem internet: o que for lançado sobe quando a conexão voltar.
+   - Para atualizar o app no futuro: arraste a nova pasta no Netlify (Deploys).
