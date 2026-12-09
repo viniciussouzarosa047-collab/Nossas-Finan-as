@@ -346,7 +346,7 @@ const pn=p=>p==='geral'?'Visão geral':P[p]?.n||'';
 
 /* ---------- estado e dados ---------- */
 const S={auth:'wait',user:null,p:null,v:'painel',m:mesAt(),f:{k:'todos',q:'',c:'',r:'',per:'mes',de:'',ate:''},cv:'lista',cd:null,lock:false,pin:''};
-let items=new Map(),snap=new Map(),DB=null,FB=null,unsub=null,sync='local',ro=false,localOnly=[];
+let items=new Map(),snap=new Map(),DB=null,FB=null,unsub=null,sync='local',ro=false,localOnly=[],lastErr='';
 const LS='avfin.v1';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 try{localOnly=JSON.parse(ls.get(LS)||'[]').filter(o=>o&&o.id&&o.t)}catch(e){localOnly=[]}
@@ -359,10 +359,10 @@ async function persist(o,del){
  if(ro){toast('Este e-mail não tem permissão para salvar.');items=new Map(snap);render();return false}
  const F=FB.F,ref=F.doc(FB.col,o.id);
  const pr=del?F.deleteDoc(ref):F.setDoc(ref,JSON.parse(JSON.stringify(o)));
- pr.catch(e=>{
+ pr.catch(e=>{lastErr='Salvar: '+((e&&e.code)||'')+' — '+((e&&e.message)||e);
   if(e&&e.code==='permission-denied'){ro=true;toast('Sem permissão para salvar. Confira as regras do Firebase.')}
   else if(e&&e.code==='resource-exhausted')toast('Limite gratuito do Firebase atingido hoje.');
-  else toast('Não foi possível salvar agora. Tente de novo.');
+  else toast('Não foi possível salvar ('+((e&&e.code)||'erro')+'). Veja em Usuários e dados.');
   items=new Map(snap);render()});
  return true}
 async function put(...arr){arr=arr.flat();arr.forEach(o=>items.set(o.id,o));render();for(const o of arr)if(!await persist(o))break}
@@ -678,7 +678,7 @@ V.user=()=>{
  const m=mesAt();
  const pc=PK.map(p=>{const t=tot(m,[p]),rs=ofP('res',[p]).reduce((s,r)=>s+resSaldo(r),0),dv=ofP('div',[p]).reduce((s,d)=>s+divRest(d),0);return`<div class="card item"><div class="hd"><div style="display:flex;gap:10px;align-items:center">${avatar(p)}<b>${P[p].n}</b></div><button class="btn gh sm" data-a="perfil" data-p="${p}">Abrir</button></div><div class="kv"><div><span>Saldo de ${cM(m)}</span><b class="num ${t.s<0?'neg':''}">${R(t.s)}</b></div><div><span>Patrimônio (reservas − dívidas)</span><b class="num ${rs-dv<0?'neg':''}">${R(rs-dv)}</b></div></div></div>`}).join('');
  return`<div class="cols">${pc}</div>
- <div class="card"><h2>Conta e sincronização</h2><p style="margin:0 0 6px;font-size:14px">Conectado como <b>${esc(S.user||'')}</b></p><p style="margin:0;display:flex;gap:8px;align-items:center">${ic('sync')}<span>${esc(syncTxt())}</span></p><p class="note">Para a Amanda entrar: no Firebase, em Authentication → Usuários, adicione o e-mail e a senha dela, e inclua o e-mail dela nas regras do Firestore.</p><div class="acts"><button class="btn gh sm" data-a="logout">Sair da conta</button></div></div>
+ <div class="card"><h2>Conta e sincronização</h2><p style="margin:0 0 6px;font-size:14px">Conectado como <b>${esc(S.user||'')}</b></p><p style="margin:0;display:flex;gap:8px;align-items:center">${ic('sync')}<span>${esc(syncTxt())}</span></p>${lastErr?`<p class="err" style="margin-top:8px;font-weight:500;font-size:12.5px;overflow-wrap:anywhere">Detalhe técnico: ${esc(lastErr)}</p>`:''}<p class="note">Banco: ${esc((FB&&FB.dbid)||'')} · versão do app 5</p><p class="note">Para a Amanda entrar: no Firebase, em Authentication → Usuários, adicione o e-mail e a senha dela, e inclua o e-mail dela nas regras do Firestore.</p><div class="acts"><button class="btn gh sm" data-a="logout">Sair da conta</button></div></div>
  <div class="card"><h2>Instalar no celular</h2><p style="margin:0 0 6px;font-size:14px">No iPhone, abra o link do app no Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”. Ele ganha um ícone e abre em tela cheia, como um aplicativo.</p><p class="note">No computador, abra o mesmo endereço no navegador: o app aparece com menu lateral.</p></div>
  <div class="card"><h2>Proteção</h2><p style="margin:0 0 10px;font-size:14px">${ls.get('avfin.pinh')?'PIN ativo neste aparelho.':'Peça um PIN de 4 dígitos ao abrir o app neste aparelho.'}</p><div class="acts" style="margin:0">${ls.get('avfin.pinh')?'<button class="btn gh sm" data-a="pinOff">Remover PIN</button><button class="btn gh sm" data-a="bloq">'+ic('lock')+'Bloquear agora</button>':'<button class="btn sm" data-a="pinOn">'+ic('lock')+'Criar PIN</button>'}</div><p class="note">Os dados ficam no seu projeto Firebase, protegidos por e-mail e senha; só os e-mails liberados nas regras conseguem ler ou gravar.</p></div>
  <div class="card"><h2>Backup</h2><p style="margin:0 0 10px;font-size:14px">${items.size} registros salvos.</p><div class="acts" style="margin:0"><button class="btn sm" data-a="bkp">${ic('dl')}Baixar backup</button><button class="btn gh sm" data-a="bkpC">Copiar backup</button><button class="btn gh sm" data-a="rest">Restaurar backup</button></div><p class="note">Faça um backup por mês e guarde no iCloud ou no e-mail.</p></div>
@@ -970,17 +970,17 @@ function listen(){
    if(first){first=false;const miss=localOnly.filter(o=>!m.has(o.id));if(miss.length){for(const o of miss){items.set(o.id,o);persist(o)}toast(miss.length+' registros deste aparelho enviados para a nuvem')}ls.del(LS);localOnly=[]}}
   else if(sync==='loading'&&s.docs.length)sync='slow';
   render();if(all('cons').length&&!listen.ix){listen.ix=1;ixAll()}
- },e=>{clearTimeout(tm);sync=e&&e.code==='permission-denied'?'deny':'err';if(sync==='deny')ro=true;render()});
+ },e=>{clearTimeout(tm);lastErr='Ler: '+((e&&e.code)||'')+' — '+((e&&e.message)||e);sync=e&&e.code==='permission-denied'?'deny':'err';if(sync==='deny')ro=true;render()});
 }
 async function startFB(cfg){
- const base='https://www.gstatic.com/firebasejs/10.12.2/';
+ const base='https://www.gstatic.com/firebasejs/12.0.0/';
  try{
   const[A,Au,F]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
   const app=A.initializeApp(cfg);const auth=Au.getAuth(app);
   try{await Au.setPersistence(auth,Au.browserLocalPersistence)}catch(e){}
   const DBID=cfg.databaseId||window.FIREBASE_DB_ID||'default';
   let db;try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})},DBID)}catch(e){db=F.getFirestore(app,DBID)}
-  FB={A,Au,F,app,auth,db,col:F.collection(db,'casas','av','itens')};
+  FB={A,Au,F,app,auth,db,dbid:DBID,col:F.collection(db,'casas','av','itens')};
   Au.onAuthStateChanged(auth,u=>{
    if(u){S.user=u.email;S.auth='ok';if(!unsub)listen()}
    else{S.user=null;S.auth='login';S.p=null;S.v='painel';if(unsub){unsub();unsub=null}DB=null;items=new Map();snap=new Map()}
