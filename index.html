@@ -72,6 +72,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .hrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border-top:1px solid rgba(205,176,122,.45);padding-top:12px}
 .hrow span{display:block;font-size:12px;color:#c2cadb}
 .hrow b{font-size:15px}
+.pen{display:inline-grid;place-items:center;width:34px;height:34px;margin:-6px 0 -8px 4px;border-radius:50%;border:1px solid rgba(205,176,122,.7);background:rgba(205,176,122,.15);color:#e9d3a6;padding:0;vertical-align:middle}.pen svg.i{width:16px;height:16px}
 .meter{height:6px;border-radius:9px;background:rgba(255,255,255,.14);margin:14px 0 6px;overflow:hidden}
 .meter i{display:block;height:100%;background:#cdb07a;border-radius:9px}
 
@@ -307,6 +308,7 @@ lock:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4
 heart:'<path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
 sync:'<path d="M20 11a8 8 0 0 0-14.5-4.5M4 13a8 8 0 0 0 14.5 4.5"/><path d="M5 3v4h4M19 21v-4h-4"/>',
 search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+pen:'<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-4-4L4 16z"/><path d="M14 6l4 4"/>',
 wallet:'<path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h12v3"/><rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M16 13.5h2"/>',
 cons:'<path d="M3.5 11L12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><circle cx="12" cy="14.6" r="2.7"/><path d="M12 13.5v2.2"/>'
 };
@@ -477,7 +479,7 @@ V.painel=()=>{
  const mods=VW.filter(v=>v[0]!=='painel'&&v[0]!=='user').map(([k,n,i])=>`<button class="mod" data-a="go" data-v="${k}">${ic(i)}${n}</button>`).join('');
  const jr=(p,lb,av)=>{const x=tot(m,p);return`<div class="row"><span class="ci" style="background:none">${av}</span><span class="tx"><b>${lb}</b><small>Receitas ${R(x.r)} · Despesas ${R(x.d)}</small></span><span class="vl num ${x.s<0?'neg':''}">${R(x.s)}</span></div>`};
  const joint=S.p==='casal'||S.p==='geral'?`<div class="card"><h2>Por responsável <small>saldo de ${cM(m)}</small></h2>${PK.map(p=>jr([p],P[p].n,avatar(p))).join('')}${jr(PK,'Tudo junto',avatar('geral'))}</div>`:'';
- return`<section class="hero">${waves(true)}<small>${pn(S.p)} · saldo de ${nM(m).toLowerCase()}</small><span class="big num ${t.s<0?'neg':''}">${R(t.s)}</span><div class="hrow"><div><span>Receitas</span><b class="num">${R(t.r)}</b></div><div><span>Despesas</span><b class="num">${R(t.d)}</b></div><div><span>A pagar</span><b class="num">${R(aP)}</b></div></div><div class="meter"><i style="width:${usd}%"></i></div><small>${t.r?usd+'% da renda do mês já foi gasta':'Lance as receitas do mês para acompanhar o quanto já foi gasto'}</small></section>
+ return`<section class="hero">${waves(true)}<small>${pn(S.p)} · saldo de ${nM(m).toLowerCase()}</small><span class="big num ${t.s<0?'neg':''}">${R(t.s)}</span><div class="hrow"><div><span>Receitas<button class="pen" data-a="penR" aria-label="Colocar quanto recebi">${ic('pen')}</button></span><b class="num">${R(t.r)}</b></div><div><span>Despesas</span><b class="num">${R(t.d)}</b></div><div><span>A pagar</span><b class="num">${R(aP)}</b></div></div><div class="meter"><i style="width:${usd}%"></i></div><small>${t.r?usd+'% da renda do mês já foi gasta':'Lance as receitas do mês para acompanhar o quanto já foi gasto'}</small></section>
  ${lb.length?`<button class="alert ${lb.some(c=>c.st==='vencida')?'bad':''}" data-a="go" data-v="contas">${ic('bell')}<span><b>${lb.length} ${lb.length>1?'contas pedem':'conta pede'} atenção</b> — ${lb.slice(0,2).map(c=>esc(c.desc)+' ('+STC[c.st][1].toLowerCase()+')').join(', ')}${lb.length>2?'…':''}</span></button>`:''}
  <div class="kpis">${kpi('contas','cal','Contas do mês',R(aP),pend.length?pend.length+' em aberto':'Tudo pago')}${kpi('div','debt','Dívidas',R(dvT),dv.length?dv.filter(d=>divRest(d)>0).length+' ativas':'Nenhuma')}${kpi('res','piggy','Economias',R(rsT),rs.length+' reservas')}${kpi('metas','goal','Metas',mA?pct(mG,mA)+'%':'—',mt.length?R(mG)+' de '+R(mA):'Crie a primeira')}</div>
  ${rdPainel()}
@@ -556,6 +558,15 @@ V.renda=()=>{
  <div class="cols"><div class="card"><h2>Renda fixa <small>todo mês</small></h2>${x.fs.length?x.fs.map(row).join('')+'<p class="note">Toque no círculo quando o dinheiro entrar. Dá para ajustar o valor se vier a mais ou a menos.</p>':empty('wallet','Cadastre o que entra todo mês: salário, pró-labore, clientes de pacote mensal…','novaRd','Nova renda fixa')}</div>
  <div class="card"><h2>Extras de ${cM(m)} <small>${R(x.exT)}</small></h2>${x.ex.length?x.ex.sort((a,b)=>(b.d||'').localeCompare(a.d||'')).map(lancRow).join(''):empty('up','Nenhum valor extra neste mês.','extraR','Recebi um valor extra')}</div></div>
  <div class="card"><h2>Últimos 6 meses <small>média ${R(med)}</small></h2><div class="bars">${hist.map(h=>`<div class="bar"><div class="t"><span>${cM(h.mm)}/${h.mm.slice(2,4)}</span><span class="num">${R(h.t)}${h.ex?' <span class="mut">· extra '+R(h.ex)+'</span>':''}</span></div><div class="tr" style="display:flex"><i style="width:${h.fix/mx*100}%;border-radius:9px 0 0 9px"></i><i class="g" style="width:${h.ex/mx*100}%;border-radius:0 9px 9px 0"></i></div></div>`).join('')}</div><div class="lg"><span><i></i>Renda fixa</span><span><i class="d"></i>Extras</span></div></div>`};
+function formPen(){
+ const m=S.m,p0=S.p==='geral'?'casal':S.p;const cur=p=>items.get('rm_'+p+'_'+m);
+ const outros=p=>sumv(lancM(m,[p]).filter(o=>o.k==='rec'&&o.id!=='rm_'+p+'_'+m));
+ const f=sheet('Quanto recebi',`${money('v','Recebido em '+nM(m).toLowerCase(),cur(p0)?.v).replace('class="f"','class="f big"')}${S.p==='geral'?respSel(p0):`<input type="hidden" name="p" value="${p0}">`}<p class="note" id="penn"></p>`,
+ {save:async d=>{const p=d.p,id='rm_'+p+'_'+m,v=num(d.v),o=cur(p);
+  if(!(v>0)){if(o){await del(id);toast('Valor removido')}return}
+  await put({...(o||{}),id,t:'lanc',p,k:'rec',desc:'Renda do mês',v,cat:'Salário',d:o?.d||(m===mesAt()?hoje():m+'-01'),pay:'Pix',rmes:1});toast('Recebido em '+cM(m)+': '+R(v))}});
+ const nt=()=>{const p=$('[name=p]',f).value,x=outros(p);$('#penn',f).textContent=(x?'Além disso, já tem '+R(x)+' em outras receitas lançadas neste mês. ':'')+'Para mudar, é só tocar no lápis de novo.';if(S.p==='geral'){const o=cur(p);$('[name=v]',f).value=o?nv(o.v):''}};
+ const ps=$('select[name=p]',f);if(ps)ps.onchange=nt;nt()}
 function formRd(o){
  const n=!o;o=o||{cat:'Salário',dia:5};
  sheet(n?'Nova renda fixa':'Editar renda fixa',`${money('v','Valor que entra por mês',o.v).replace('class="f"','class="f big"')}${inp('desc','De onde vem',o.desc,'maxlength="50" placeholder="Ex.: Salário, Pacotes mensais de vídeo"')}
@@ -913,6 +924,7 @@ document.addEventListener('click',async e=>{
  case'movR':o&&movR(o,b.dataset.k);break;case'extR':o&&extR(o);break;
  case'delMov':{if(!b.dataset.ok){b.dataset.ok=1;b.style.color='var(--neg)';b.setAttribute('aria-label','Toque de novo para excluir');toast('Toque de novo para excluir');break}await put({...o,movs:(o.movs||[]).filter(x=>x.i!==b.dataset.i)});extR(items.get(id));break}
  case'apM':o&&apM(o);break;
+ case'penR':formPen();break;
  case'novaRd':formRd();break;case'editRd':o&&formRd(o);break;case'recR':await toggleRec(id,b.dataset.m);break;case'extraR':formL(null,{k:'rec',cat:'Renda extra',d:S.m===mesAt()?hoje():S.m+'-01'});break;
  case'novoCs':formCs();break;case'editCs':o&&formCs(o);break;case'pagarCs':o&&pagarCs(o);break;case'reajCs':o&&reajCs(o);break;case'contCs':o&&contCs(o);break;case'histCs':o&&histCs(o);break;
  case'pl2m':o&&formM(null,{nome:o.titulo,alvo:o.valor,prazo:o.quando&&o.quando.length===7?o.quando:null,p:o.p,plano:o.id});break;
